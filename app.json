@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "MyCloth",
+    "slug": "mycloth-app",
+    "scheme": "mycloth",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MyCloth, kıyafet fotoğrafı ekleyebilmek için galerine erişim istiyor.",
+          "cameraPermission": "MyCloth, kıyafet fotoğrafı çekebilmek için kameranı kullanmak istiyor."
+        }
+      ]
+    ]
+  }
+}
