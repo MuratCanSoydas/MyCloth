@@ -41,6 +41,7 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="albums-outline" color={color} size={size} />,
         }}
       />
+      <Tabs.Screen name="kombinler/olustur" options={{ href: null }} />
       <Tabs.Screen
         name="profil"
         options={{

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -24,12 +24,15 @@ export default function KombinOlusturScreen() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (existingOutfit) {
-      setName(existingOutfit.name);
-      setSelectedIds(existingOutfit.clothIds);
-    }
-  }, [existingOutfit]);
+  // Düzenlenen kombin değiştiğinde formu onun verisiyle doldur. Effect yerine
+  // "render sırasında state ayarlama" deseni kullanılır (React önerisi) —
+  // böylece setState-in-effect lint hatası da oluşmaz.
+  const [prevOutfitId, setPrevOutfitId] = useState<string | undefined>(undefined);
+  if (existingOutfit && existingOutfit.id !== prevOutfitId) {
+    setPrevOutfitId(existingOutfit.id);
+    setName(existingOutfit.name);
+    setSelectedIds(existingOutfit.clothIds);
+  }
 
   const selectedClothes = useMemo(
     () => clothes.filter((c) => selectedIds.includes(c.id)),
@@ -70,7 +73,7 @@ export default function KombinOlusturScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="always">
         {selectedClothes.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mb-5">
             {selectedClothes.map((cloth) => (

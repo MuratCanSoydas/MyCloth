@@ -17,12 +17,19 @@ export const localClothRepository: IClothRepository = {
     return readAll();
   },
 
+  async getFamilyClothes() {
+    // Yerel modda aile yok: sepet yalnızca kendi kıyafetlerini görür.
+    return readAll();
+  },
+
   async add(newCloth: NewCloth) {
     const clothes = await readAll();
     const cloth: Cloth = {
       ...newCloth,
       id: Date.now().toString(),
+      userId: "",
       currentWearCount: 0,
+      deferred: false,
       createdAt: new Date().toISOString(),
     };
     await writeAll([...clothes, cloth]);
@@ -48,10 +55,26 @@ export const localClothRepository: IClothRepository = {
     );
   },
 
+  async decrementWearCount(clothIds) {
+    const clothes = await readAll();
+    await writeAll(
+      clothes.map((c) =>
+        clothIds.includes(c.id)
+          ? { ...c, currentWearCount: Math.max(0, c.currentWearCount - 1) }
+          : c
+      )
+    );
+  },
+
   async resetWearCount(clothIds) {
     const clothes = await readAll();
     await writeAll(
       clothes.map((c) => (clothIds.includes(c.id) ? { ...c, currentWearCount: 0 } : c))
     );
+  },
+
+  async setDeferred(id, deferred) {
+    const clothes = await readAll();
+    await writeAll(clothes.map((c) => (c.id === id ? { ...c, deferred } : c)));
   },
 };

@@ -3,4 +3,5 @@ export interface User {
   name: string;
   email: string;
   memberSince: string;
+  avatarUrl?: string;
 }

@@ -32,4 +32,20 @@ export const localDailyWearRepository: IDailyWearRepository = {
     await writeAll([...dailyWears, created]);
     return created;
   },
+
+  async removeClothsFromDate(date, clothIds) {
+    const dailyWears = await readAll();
+    const existing = dailyWears.find((d) => d.date === date);
+    if (!existing) return null;
+
+    const remaining = existing.clothIds.filter((id) => !clothIds.includes(id));
+    if (remaining.length === 0) {
+      await writeAll(dailyWears.filter((d) => d.id !== existing.id));
+      return null;
+    }
+
+    const updated: DailyWear = { ...existing, clothIds: remaining };
+    await writeAll(dailyWears.map((d) => (d.id === existing.id ? updated : d)));
+    return updated;
+  },
 };

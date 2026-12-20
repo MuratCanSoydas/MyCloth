@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,7 +10,7 @@ import { SearchInput } from "../../components/ui/SearchInput";
 import { CategoryFilterChips } from "../../components/cloth/CategoryFilterChips";
 import { ClothCard } from "../../components/cloth/ClothCard";
 import { getTotalClothesWaitingForWash } from "../../lib/selectors/basketSelectors";
-import { Category } from "../../types/cloth";
+import { Category, Cloth } from "../../types/cloth";
 
 function todayKey() {
   return new Date().toISOString().slice(0, 10);
@@ -22,11 +22,43 @@ function todayKey() {
 // kaç kıyafet yıkanmayı bekliyor (bu ikinci sayı basketSelectors'dan geliyor).
 export default function DolabimScreen() {
   const clothes = useClothStore((s) => s.clothes);
+  const removeCloth = useClothStore((s) => s.removeCloth);
   const user = useAuthStore((s) => s.user);
   const dailyWears = useDailyWearStore((s) => s.dailyWears);
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<Category | "Tümü">("Tümü");
+
+  // Karta uzun basınca düzenleme/silme menüsü göster. Kıyafet, kombinlerden ve
+  // giyim geçmişinden de kaldırılır (store'daki removeCloth bunu yönetir).
+  function handleClothActions(cloth: Cloth) {
+    Alert.alert(cloth.name, "Ne yapmak istersin?", [
+      { text: "Vazgeç", style: "cancel" },
+      { text: "Düzenle", onPress: () => router.push(`/kiyafet-duzenle?id=${cloth.id}`) },
+      {
+        text: "Sil",
+        style: "destructive",
+        onPress: () => {
+          Alert.alert(
+            "Kıyafeti Sil",
+            `"${cloth.name}" dolabından silinsin mi? Bu işlem geri alınamaz.`,
+            [
+              { text: "Vazgeç", style: "cancel" },
+              {
+                text: "Sil",
+                style: "destructive",
+                onPress: () => {
+                  removeCloth(cloth.id).catch(() => {
+                    Alert.alert("Silinemedi", "Kıyafet silinirken bir hata oluştu. Tekrar deneyin.");
+                  });
+                },
+              },
+            ]
+          );
+        },
+      },
+    ]);
+  }
 
   const todayWearCount = useMemo(() => {
     const today = dailyWears.find((d) => d.date === todayKey());
@@ -75,7 +107,11 @@ export default function DolabimScreen() {
         ) : (
           <View className="flex-row flex-wrap justify-between mt-2">
             {filteredClothes.map((cloth) => (
-              <ClothCard key={cloth.id} cloth={cloth} />
+              <ClothCard
+                key={cloth.id}
+                cloth={cloth}
+                onLongPress={() => handleClothActions(cloth)}
+              />
             ))}
           </View>
         )}

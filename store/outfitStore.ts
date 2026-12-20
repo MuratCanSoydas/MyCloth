@@ -16,8 +16,13 @@ export const useOutfitStore = create<OutfitState>((set, get) => ({
   isLoaded: false,
 
   load: async () => {
-    const outfits = await outfitRepository.getAll();
-    set({ outfits, isLoaded: true });
+    try {
+      const outfits = await outfitRepository.getAll();
+      set({ outfits, isLoaded: true });
+    } catch (error) {
+      console.warn("[outfitStore] load hatası:", error instanceof Error ? error.message : error);
+      set({ isLoaded: true });
+    }
   },
 
   addOutfit: async (newOutfit) => {

@@ -1,9 +1,8 @@
-import { Cloth, ColorGroup, WashCondition } from "./cloth";
+import { Cloth } from "./cloth";
 
 export interface LaundryBasketGroup {
   key: string;
-  washCondition: WashCondition;
-  colorGroup: ColorGroup;
+  label: string;
   clothes: Cloth[];
   idealCapacity: number;
 }

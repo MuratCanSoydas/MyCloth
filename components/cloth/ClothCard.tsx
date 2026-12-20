@@ -6,18 +6,25 @@ import { Badge } from "../ui/Badge";
 interface ClothCardProps {
   cloth: Cloth;
   onPress?: () => void;
+  onLongPress?: () => void;
   selected?: boolean;
+  dimmed?: boolean;
 }
 
 // Dolabım ekranındaki grid'de her bir kıyafeti temsil eden kart.
 // `selected` prop'u, Bugün / Kombin Oluşturma ekranlarındaki çoklu seçim modunda kullanılır.
-export function ClothCard({ cloth, onPress, selected }: ClothCardProps) {
+// `dimmed` prop'u, Bugün ekranında seçili tarihte zaten giyilmiş olan kıyafetleri
+// soluk göstermek için kullanılır (bkz. app/(tabs)/bugun.tsx).
+// `onLongPress` prop'u, Dolabım ekranında karta uzun basınca silme menüsü açar.
+export function ClothCard({ cloth, onPress, onLongPress, selected, dimmed }: ClothCardProps) {
   const isDueForWash = cloth.currentWearCount >= cloth.wearsBeforeWash;
   const progress = cloth.wearsBeforeWash > 0 ? cloth.currentWearCount / cloth.wearsBeforeWash : 0;
 
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
+      style={dimmed ? { opacity: 0.45 } : undefined}
       className={`w-[47%] mb-4 rounded-2xl overflow-hidden bg-white border ${
         selected ? "border-primary border-2" : "border-gray-200"
       }`}
@@ -42,6 +49,7 @@ export function ClothCard({ cloth, onPress, selected }: ClothCardProps) {
         <Text className="text-xs text-gray-500 mt-1">
           {cloth.currentWearCount}/{cloth.wearsBeforeWash} giyim
         </Text>
+        {dimmed ? <Text className="text-[11px] text-primary mt-1">Bu tarihte giyildi</Text> : null}
       </View>
     </Pressable>
   );

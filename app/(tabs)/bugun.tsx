@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
 import { useClothStore } from "../../store/clothStore";
 import { useOutfitStore } from "../../store/outfitStore";
 import { useDailyWearStore } from "../../store/dailyWearStore";
@@ -8,6 +9,7 @@ import { WeeklyCalendarStrip } from "../../components/layout/WeeklyCalendarStrip
 import { ClothGridSelect } from "../../components/cloth/ClothGridSelect";
 import { Button } from "../../components/ui/Button";
 import { ScreenHeader } from "../../components/layout/ScreenHeader";
+import { scheduleWashReminder } from "../../lib/notifications";
 
 type Segment = "clothes" | "outfits";
 
@@ -24,36 +26,82 @@ function dateKey(date: Date) {
 export default function BugunScreen() {
   const clothes = useClothStore((s) => s.clothes);
   const incrementWearCount = useClothStore((s) => s.incrementWearCount);
+  const decrementWearCount = useClothStore((s) => s.decrementWearCount);
   const outfits = useOutfitStore((s) => s.outfits);
+  const dailyWears = useDailyWearStore((s) => s.dailyWears);
   const recordDailyWear = useDailyWearStore((s) => s.recordDailyWear);
+  const undoDailyWear = useDailyWearStore((s) => s.undoDailyWear);
 
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [segment, setSegment] = useState<Segment>("clothes");
   const [selectedClothIds, setSelectedClothIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [undoing, setUndoing] = useState(false);
 
   const selectedClothes = useMemo(
     () => clothes.filter((c) => selectedClothIds.includes(c.id)),
     [clothes, selectedClothIds]
   );
 
+  // Seçili tarihte daha önce kaydedilmiş (zaten giyildiği işaretlenmiş) kıyafetlerin
+  // id'leri — bunlar grid'de soluk gösterilir (bkz. ClothCard "dimmed" prop'u).
+  const alreadyWornIds = useMemo(() => {
+    const record = dailyWears.find((d) => d.date === dateKey(selectedDate));
+    return record?.clothIds ?? [];
+  }, [dailyWears, selectedDate]);
+
   function toggleCloth(clothId: string) {
+    // Aynı gün zaten giyildiği kaydedilmiş kıyafet tekrar seçilemez.
+    if (alreadyWornIds.includes(clothId)) return;
     setSelectedClothIds((prev) =>
       prev.includes(clothId) ? prev.filter((id) => id !== clothId) : [...prev, clothId]
     );
   }
 
   function selectOutfit(outfitClothIds: string[]) {
-    setSelectedClothIds(outfitClothIds);
+    // Kombin seçerken de o gün zaten giyilmiş kıyafetler seçime dahil edilmez.
+    setSelectedClothIds(outfitClothIds.filter((id) => !alreadyWornIds.includes(id)));
   }
 
   async function handleSave() {
     if (selectedClothIds.length === 0) return;
     setSaving(true);
+    // Limit aşımını tespit edebilmek için sayaç artırılmadan önceki değerleri sakla.
+    const countsBefore = new Map(
+      clothes.filter((c) => selectedClothIds.includes(c.id)).map((c) => [c.id, c.currentWearCount])
+    );
     await recordDailyWear(dateKey(selectedDate), selectedClothIds);
     await incrementWearCount(selectedClothIds);
+    // Bu kayıtla birlikte yıkama limitine yeni ulaşan kıyafetler için hatırlatıcı planla.
+    const reachedLimit = useClothStore
+      .getState()
+      .clothes.filter(
+        (c) =>
+          selectedClothIds.includes(c.id) &&
+          c.currentWearCount >= c.wearsBeforeWash &&
+          (countsBefore.get(c.id) ?? 0) < c.wearsBeforeWash
+      );
+    if (reachedLimit.length > 0) {
+      scheduleWashReminder(
+        reachedLimit.map((c) => c.name),
+        reachedLimit.map((c) => c.id)
+      ).catch(() => {});
+    }
     setSaving(false);
     setSelectedClothIds([]);
+  }
+
+  async function handleUndo(clothId: string) {
+    if (undoing) return;
+    setUndoing(true);
+    try {
+      await undoDailyWear(dateKey(selectedDate), [clothId]);
+      await decrementWearCount([clothId]);
+    } catch (error) {
+      console.warn("[bugun] geri alma hatası:", error instanceof Error ? error.message : error);
+    } finally {
+      setUndoing(false);
+    }
   }
 
   return (
@@ -81,8 +129,40 @@ export default function BugunScreen() {
           </Pressable>
         </View>
 
+        {alreadyWornIds.length > 0 ? (
+          <View className="bg-gray-50 rounded-xl border border-gray-200 p-3 mb-4">
+            <Text className="text-xs font-semibold text-gray-500 mb-2">
+              Bu tarihte giyildiği kaydedilenler (yanlış eklediysen geri al):
+            </Text>
+            <View style={{ gap: 6 }}>
+              {alreadyWornIds.map((clothId) => {
+                const cloth = clothes.find((c) => c.id === clothId);
+                return (
+                  <View key={clothId} className="flex-row items-center justify-between">
+                    <Text className="text-sm text-gray-700 flex-1">{cloth?.name ?? "Kıyafet"}</Text>
+                    <Pressable
+                      onPress={() => handleUndo(clothId)}
+                      disabled={undoing}
+                      hitSlop={8}
+                      className="flex-row items-center bg-white rounded-full px-3 py-1.5 border border-gray-200"
+                    >
+                      <Ionicons name="arrow-undo" size={13} color="#F87171" />
+                      <Text className="text-xs font-medium text-error ml-1">Geri Al</Text>
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
         {segment === "clothes" ? (
-          <ClothGridSelect clothes={clothes} selectedIds={selectedClothIds} onToggle={toggleCloth} />
+          <ClothGridSelect
+            clothes={clothes}
+            selectedIds={selectedClothIds}
+            onToggle={toggleCloth}
+            dimmedIds={alreadyWornIds}
+          />
         ) : (
           <View>
             {outfits.length === 0 ? (

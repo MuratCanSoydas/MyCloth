@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useClothStore } from "../store/clothStore";
+import { uploadClothImage } from "../lib/upload";
 import { Chip } from "../components/ui/Chip";
 import { Stepper } from "../components/ui/Stepper";
 import { Button } from "../components/ui/Button";
@@ -51,17 +52,28 @@ export default function KiyafetEkleScreen() {
   async function handleSave() {
     if (!canSave || !category || !fabricType || !washCondition || !colorGroup) return;
     setSaving(true);
-    await addCloth({
-      name: name.trim(),
-      imageUri,
-      category,
-      fabricType,
-      washCondition,
-      colorGroup,
-      wearsBeforeWash,
-    });
-    setSaving(false);
-    router.back();
+    try {
+      // Fotoğraf seçildiyse önce Supabase Storage'a yüklenir; kayıt, buluttaki
+      // genel URL ile oluşturulur (böylece foto uygulama yeniden kuruls bile kaybolmaz).
+      let remoteUri: string | null = null;
+      if (imageUri && !imageUri.startsWith("http")) {
+        remoteUri = await uploadClothImage(imageUri);
+      }
+      await addCloth({
+        name: name.trim(),
+        imageUri: remoteUri ?? imageUri,
+        category,
+        fabricType,
+        washCondition,
+        colorGroup,
+        wearsBeforeWash,
+      });
+      router.back();
+    } catch (error) {
+      Alert.alert("Kıyafet kaydedilemedi", error instanceof Error ? error.message : "Bilinmeyen hata");
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -74,7 +86,7 @@ export default function KiyafetEkleScreen() {
         <View style={{ width: 24 }} />
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }} keyboardShouldPersistTaps="always">
         <Pressable
           onPress={pickImage}
           className="w-full h-44 rounded-2xl bg-gray-100 items-center justify-center mb-5 overflow-hidden"

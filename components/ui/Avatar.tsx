@@ -1,21 +1,27 @@
-import { Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 
 interface AvatarProps {
   name: string;
   size?: number;
+  imageUri?: string | null;
 }
 
-// Profil ekranında gerçek bir fotoğraf yoksa kullanıcı adının baş harfini gösteren basit avatar.
-export function Avatar({ name, size = 64 }: AvatarProps) {
+// Profil ekranında kullanıcı fotoğrafı varsa onu, yoksa adının baş harfini
+// gösteren "squircle" (yuvarlatılmış kare) avatar — Figma tasarımındaki gibi.
+export function Avatar({ name, size = 64, imageUri }: AvatarProps) {
   const initial = name.trim().charAt(0).toUpperCase() || "?";
   return (
     <View
-      style={{ width: size, height: size, borderRadius: size / 2 }}
-      className="bg-primary items-center justify-center"
+      style={{ width: size, height: size, borderRadius: size * 0.28 }}
+      className="bg-primary items-center justify-center overflow-hidden"
     >
-      <Text style={{ fontSize: size / 2.2 }} className="text-white font-bold">
-        {initial}
-      </Text>
+      {imageUri ? (
+        <Image source={{ uri: imageUri }} style={{ width: size, height: size }} resizeMode="cover" />
+      ) : (
+        <Text style={{ fontSize: size / 2.4 }} className="text-white font-bold">
+          {initial}
+        </Text>
+      )}
     </View>
   );
 }

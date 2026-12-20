@@ -6,12 +6,14 @@ interface ClothGridSelectProps {
   clothes: Cloth[];
   selectedIds: string[];
   onToggle: (clothId: string) => void;
+  dimmedIds?: string[];
 }
 
 // Bugün Ne Giydim ve Kombin Oluşturma ekranlarında ortak kullanılan çoklu seçim grid'i.
 // Aynı `ClothCard` bileşenini "selected" moduyla kullanır, böylece Dolabım ekranıyla
-// görsel tutarlılık korunur.
-export function ClothGridSelect({ clothes, selectedIds, onToggle }: ClothGridSelectProps) {
+// görsel tutarlılık korunur. `dimmedIds`, seçili tarihte zaten giyilmiş kıyafetleri
+// soluk göstermek için kullanılır (Bugün ekranı).
+export function ClothGridSelect({ clothes, selectedIds, onToggle, dimmedIds = [] }: ClothGridSelectProps) {
   return (
     <View className="flex-row flex-wrap justify-between">
       {clothes.map((cloth) => (
@@ -19,6 +21,7 @@ export function ClothGridSelect({ clothes, selectedIds, onToggle }: ClothGridSel
           key={cloth.id}
           cloth={cloth}
           selected={selectedIds.includes(cloth.id)}
+          dimmed={dimmedIds.includes(cloth.id)}
           onPress={() => onToggle(cloth.id)}
         />
       ))}

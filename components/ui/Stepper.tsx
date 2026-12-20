@@ -8,7 +8,8 @@ interface StepperProps {
 }
 
 // Kıyafet Ekle ekranındaki "Kaç Giyimde Bir Yıkansın" alanı için +/- butonlu sayaç.
-export function Stepper({ value, onChange, min = 1, max = 10 }: StepperProps) {
+// Üst sınır 100 güne kadar çıkabilir (kullanıcı isteği).
+export function Stepper({ value, onChange, min = 1, max = 100 }: StepperProps) {
   return (
     <View className="flex-row items-center justify-between bg-gray-100 rounded-xl px-4 py-3">
       <Pressable

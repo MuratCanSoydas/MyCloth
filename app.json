@@ -11,13 +11,15 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.mycloth.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#38C99E",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": []
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -28,9 +30,25 @@
         "expo-image-picker",
         {
           "photosPermission": "MyCloth, kıyafet fotoğrafı ekleyebilmek için galerine erişim istiyor.",
-          "cameraPermission": "MyCloth, kıyafet fotoğrafı çekebilmek için kameranı kullanmak istiyor."
+          "cameraPermission": "MyCloth, kıyafet fotoğrafı çekebilmek için kameranı kullanmak istiyor.",
+          "microphonePermission": false
         }
-      ]
-    ]
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/android-icon-monochrome.png",
+          "color": "#38C99E"
+        }
+      ],
+      "expo-web-browser"
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "fbba5ab0-6254-4fac-8c3b-21954020205d"
+      }
+    },
+    "owner": "muratcansoydas"
   }
 }
