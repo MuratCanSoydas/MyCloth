@@ -10,12 +10,10 @@ import { ClothGridSelect } from "../../components/cloth/ClothGridSelect";
 import { Button } from "../../components/ui/Button";
 import { ScreenHeader } from "../../components/layout/ScreenHeader";
 import { scheduleWashReminder } from "../../lib/notifications";
+import { formatRelativeDay, toDateKey as dateKey } from "../../lib/date";
+import { getLastWornByCloth, getOutfitLastWornMap } from "../../lib/selectors/wearHistory";
 
 type Segment = "clothes" | "outfits";
-
-function dateKey(date: Date) {
-  return date.toISOString().slice(0, 10);
-}
 
 // "Bugün Ne Giydim" ekranı: kullanıcı ya tek tek kıyafet seçer ya da kayıtlı bir
 // kombin seçer. "Kaydet ve Sayaçları Güncelle" dendiğinde iki şey olur:
@@ -37,6 +35,10 @@ export default function BugunScreen() {
   const [selectedClothIds, setSelectedClothIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [undoing, setUndoing] = useState(false);
+
+  const markedDateKeys = useMemo(() => new Set(dailyWears.map((d) => d.date)), [dailyWears]);
+  const lastWornMap = useMemo(() => getLastWornByCloth(dailyWears), [dailyWears]);
+  const outfitLastWorn = useMemo(() => getOutfitLastWornMap(outfits, dailyWears), [outfits, dailyWears]);
 
   const selectedClothes = useMemo(
     () => clothes.filter((c) => selectedClothIds.includes(c.id)),
@@ -108,7 +110,11 @@ export default function BugunScreen() {
     <SafeAreaView className="flex-1 bg-white" edges={["top"]}>
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 160 }}>
         <ScreenHeader title="Bugün Ne Giydim" />
-        <WeeklyCalendarStrip selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+        <WeeklyCalendarStrip
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
+          markedDateKeys={markedDateKeys}
+        />
 
         <View className="flex-row bg-gray-100 rounded-xl p-1 mb-5">
           <Pressable
@@ -162,6 +168,7 @@ export default function BugunScreen() {
             selectedIds={selectedClothIds}
             onToggle={toggleCloth}
             dimmedIds={alreadyWornIds}
+            lastWornMap={lastWornMap}
           />
         ) : (
           <View>
@@ -175,7 +182,12 @@ export default function BugunScreen() {
                   className="bg-gray-50 rounded-xl p-4 mb-3 border border-gray-200"
                 >
                   <Text className="font-semibold text-gray-900">{outfit.name}</Text>
-                  <Text className="text-xs text-gray-500 mt-1">{outfit.clothIds.length} kıyafet</Text>
+                  <Text className="text-xs text-gray-500 mt-1">
+                    {outfit.clothIds.length} kıyafet ·{" "}
+                    {outfitLastWorn.get(outfit.id)
+                      ? `Son giyilme: ${formatRelativeDay(outfitLastWorn.get(outfit.id)!)}`
+                      : "Henüz giyilmedi"}
+                  </Text>
                 </Pressable>
               ))
             )}

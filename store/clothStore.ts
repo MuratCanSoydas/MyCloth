@@ -16,6 +16,8 @@ interface ClothState {
   decrementWearCount: (clothIds: string[]) => Promise<void>;
   resetWearCount: (clothIds: string[]) => Promise<void>;
   setDeferred: (id: string, deferred: boolean) => Promise<void>;
+  sendToBasket: (clothIds: string[]) => Promise<void>;
+  markClean: (clothIds: string[]) => Promise<void>;
 }
 
 // Bu store, "kıyafet" verisinin uygulama genelinde tek doğru kaynağıdır (single source of truth).
@@ -105,6 +107,45 @@ export const useClothStore = create<ClothState>((set, get) => ({
     set({
       clothes: get().clothes.map(bump),
       familyClothes: get().familyClothes.map(bump),
+    });
+  },
+
+  // Kıyafeti doğrudan çamaşır sepetine at. Sepet, sayacın limite ulaşmasından
+  // hesaplandığı için sayaç limite çekilir (zaten üstündeyse dokunulmaz) ve
+  // ertelenmişse tekrar aktif sepete alınır.
+  sendToBasket: async (clothIds) => {
+    const all = get().clothes;
+    const targets = all.filter((c) => clothIds.includes(c.id));
+    await Promise.all(
+      targets.map((c) =>
+        clothRepository.update(c.id, {
+          currentWearCount: Math.max(c.currentWearCount, c.wearsBeforeWash),
+          deferred: false,
+        })
+      )
+    );
+    const apply = (c: Cloth) =>
+      clothIds.includes(c.id)
+        ? { ...c, currentWearCount: Math.max(c.currentWearCount, c.wearsBeforeWash), deferred: false }
+        : c;
+    set({
+      clothes: get().clothes.map(apply),
+      familyClothes: get().familyClothes.map(apply),
+    });
+  },
+
+  // "Temizlendi": giyim sayacını sıfırla ve ertelenmişse "Ertelenenler"den de çıkar.
+  markClean: async (clothIds) => {
+    await clothRepository.resetWearCount(clothIds);
+    const deferredIds = get()
+      .clothes.filter((c) => clothIds.includes(c.id) && c.deferred)
+      .map((c) => c.id);
+    await Promise.all(deferredIds.map((id) => clothRepository.setDeferred(id, false)));
+    const apply = (c: Cloth) =>
+      clothIds.includes(c.id) ? { ...c, currentWearCount: 0, deferred: false } : c;
+    set({
+      clothes: get().clothes.map(apply),
+      familyClothes: get().familyClothes.map(apply),
     });
   },
 

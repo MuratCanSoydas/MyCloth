@@ -2,6 +2,7 @@ import { Image, Pressable, Text, View } from "react-native";
 import { Cloth } from "../../types/cloth";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Badge } from "../ui/Badge";
+import { formatRelativeDay } from "../../lib/date";
 
 interface ClothCardProps {
   cloth: Cloth;
@@ -9,6 +10,9 @@ interface ClothCardProps {
   onLongPress?: () => void;
   selected?: boolean;
   dimmed?: boolean;
+  // En son giyildiği tarih ("yyyy-MM-dd"). null = hiç giyilmedi;
+  // undefined = bilgi gösterilmez.
+  lastWorn?: string | null;
 }
 
 // Dolabım ekranındaki grid'de her bir kıyafeti temsil eden kart.
@@ -16,7 +20,8 @@ interface ClothCardProps {
 // `dimmed` prop'u, Bugün ekranında seçili tarihte zaten giyilmiş olan kıyafetleri
 // soluk göstermek için kullanılır (bkz. app/(tabs)/bugun.tsx).
 // `onLongPress` prop'u, Dolabım ekranında karta uzun basınca silme menüsü açar.
-export function ClothCard({ cloth, onPress, onLongPress, selected, dimmed }: ClothCardProps) {
+// `lastWorn` verilirse kartın altında "Son giyilme" bilgisi gösterilir.
+export function ClothCard({ cloth, onPress, onLongPress, selected, dimmed, lastWorn }: ClothCardProps) {
   const isDueForWash = cloth.currentWearCount >= cloth.wearsBeforeWash;
   const progress = cloth.wearsBeforeWash > 0 ? cloth.currentWearCount / cloth.wearsBeforeWash : 0;
 
@@ -49,6 +54,11 @@ export function ClothCard({ cloth, onPress, onLongPress, selected, dimmed }: Clo
         <Text className="text-xs text-gray-500 mt-1">
           {cloth.currentWearCount}/{cloth.wearsBeforeWash} giyim
         </Text>
+        {lastWorn !== undefined ? (
+          <Text numberOfLines={1} className="text-[11px] text-gray-400 mt-0.5">
+            {lastWorn ? `Son giyilme: ${formatRelativeDay(lastWorn)}` : "Henüz giyilmedi"}
+          </Text>
+        ) : null}
         {dimmed ? <Text className="text-[11px] text-primary mt-1">Bu tarihte giyildi</Text> : null}
       </View>
     </Pressable>
